@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>上海中小企业国际合作协会·全球办事处网络</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --blue-deep: #1a365d;
+    --blue-mid: #2a4a7f;
+    --blue-light: #3d6098;
+    --gold: #c9a857;
+    --gold-light: #e0cc8a;
+    --gold-dark: #a68a3e;
+    --warm-white: #f7f4ed;
+    --warm-gray: #eae5da;
+    --warm-gray-2: #d4cfc4;
+    --text-dark: #1a1714;
+    --text-mid: #4a4640;
+    --text-light: #7a756d;
+    --c-level-gray: #8e8a82;
+    --shadow-soft: 0 2px 20px rgba(26, 54, 93, 0.08);
+    --shadow-card: 0 4px 24px rgba(26, 54, 93, 0.12);
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--warm-white);
+    color: var(--text-dark);
+    overflow: hidden;
+  }
+
+  /* ── Header ── */
+  .header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    background: linear-gradient(135deg, var(--blue-deep) 0%, var(--blue-mid) 100%);
+    padding: 0;
+    box-shadow: 0 2px 16px rgba(26, 54, 93, 0.25);
+  }
+
+  .header-inner {
+    max-width: 100%;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 24px;
+  }
+
+  .header-left {
+    display: flex; align-items: center; gap: 16px;
+  }
+
+  .logo-mark {
+    width: 44px; height: 44px;
+    background: var(--gold);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Noto Serif SC', serif;
+    font-weight: 900;
+    font-size: 18px;
+    color: var(--blue-deep);
+    letter-spacing: -1px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(201, 168, 87, 0.3);
+  }
+
+  .header-title {
+    font-family: 'Noto Serif SC', serif;
+    font-weight: 700;
+    font-size: 20px;
+    color: #fff;
+    letter-spacing: 2px;
+    line-height: 1.3;
+  }
+
+  .header-subtitle {
+    font-size: 11px;
+    color: var(--gold-light);
+    letter-spacing: 4px;
+    font-weight: 400;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .header-toggle {
+    display: none;
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 6px;
+    color: #fff;
+    font-size: 18px;
+    cursor: pointer;
+    align-items: center; justify-content: center;
+  }
+
+  /* ── Stats Panel ── */
+  .stats-panel {
+    position: fixed;
+    top: 68px; left: 0; bottom: 36px;
+    width: 300px;
+    background: var(--warm-white);
+    z-index: 900;
+    overflow-y: auto;
+    border-right: 1px solid var(--warm-gray);
+    box-shadow: 2px 0 16px rgba(26, 54, 93, 0.06);
+    transition: transform 0.5s var(--ease-out-expo);
+  }
+
+  .stats-panel.collapsed {
+    transform: translateX(-100%);
+  }
+
+  .stats-section {
+    padding: 20px 20px 0 20px;
+  }
+
+  .stats-section:last-child {
+    padding-bottom: 20px;
+  }
+
+  .stats-section-title {
+    font-family: 'Noto Serif SC', serif;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--blue-deep);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--gold);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .stats-section-title::before {
+    content: '';
+    width: 4px; height: 4px;
+    background: var(--gold);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Big numbers */
+  .stats-hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .stat-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 14px 12px;
+    text-align: center;
+    border: 1px solid var(--warm-gray);
+    transition: transform 0.2s var(--ease-out-expo), box-shadow 0.2s;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .stat-number {
+    font-family: 'Noto Serif SC', serif;
+    font-weight: 900;
+    font-size: 32px;
+    color: var(--blue-deep);
+    line-height: 1;
+  }
+
+  .stat-number.gold { color: var(--gold-dark); }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-light);
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+
+  /* Level breakdown */
+  .level-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--warm-gray);
+  }
+
+  .level-row:last-child { border-bottom: none; }
+
+  .level-icon {
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .level-icon svg { width: 100%; height: 100%; }
+
+  .level-info { flex: 1; }
+
+  .level-name {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text-dark);
+  }
+
+  .level-desc {
+    font-size: 11px;
+    color: var(--text-light);
+    margin-top: 1px;
+  }
+
+  .level-count {
+    font-family: 'Noto Serif SC', serif;
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--blue-deep);
+  }
+
+  /* Region breakdown */
+  .region-bar {
+    display: flex; align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.04);
+  }
+
+  .region-bar:last-child { border-bottom: none; }
+
+  .region-name {
+    width: 52px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-mid);
+    flex-shrink: 0;
+  }
+
+  .region-bar-track {
+    flex: 1;
+    height: 8px;
+    background: var(--warm-gray);
+    border-radius: 4px;
+    overflow: hidden;
+    margin: 0 10px;
+  }
+
+  .region-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s var(--ease-out-expo);
+  }
+
+  .region-count {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--blue-deep);
+    width: 20px;
+    text-align: right;
+  }
+
+  /* Legend */
+  .legend-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 5px 0;
+    font-size: 12px;
+    color: var(--text-mid);
+  }
+
+  .legend-dot {
+    width: 14px; height: 14px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .legend-new {
+    border: 2px dashed var(--gold);
+    border-radius: 50%;
+    width: 14px; height: 14px;
+  }
+
+  /* ── Map Container ── */
+  .map-container {
+    position: fixed;
+    top: 68px; left: 300px; right: 0; bottom: 36px;
+    transition: left 0.5s var(--ease-out-expo);
+  }
+
+  .map-container.expanded {
+    left: 0;
+  }
+
+  #map {
+    width: 100%; height: 100%;
+    background: #dde6ef;
+  }
+
+  /* ── Footer ── */
+  .footer {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 36px;
+    background: var(--blue-deep);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000;
+    padding: 0 20px;
+  }
+
+  .footer-text {
+    font-size: 11px;
+    color: rgba(255,255,255,0.6);
+    letter-spacing: 2px;
+  }
+
+  .footer-text span {
+    color: var(--gold-light);
+    margin: 0 8px;
+  }
+
+  /* ── Custom Markers ── */
+  .marker-a, .marker-b, .marker-c, .marker-hq {
+    position: relative;
+    transition: transform 0.2s var(--ease-out-expo);
+  }
+
+  .marker-a:hover, .marker-b:hover, .marker-c:hover, .marker-hq:hover {
+    transform: scale(1.2);
+    z-index: 999 !important;
+  }
+
+  .marker-hq-inner {
+    width: 36px; height: 36px;
+    background: var(--gold);
+    border: 3px solid var(--blue-deep);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900;
+    font-size: 12px;
+    color: var(--blue-deep);
+    box-shadow: 0 0 0 4px rgba(201, 168, 87, 0.3), 0 0 20px rgba(201, 168, 87, 0.4);
+    animation: hq-pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes hq-pulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(201, 168, 87, 0.3), 0 0 20px rgba(201, 168, 87, 0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(201, 168, 87, 0.15), 0 0 30px rgba(201, 168, 87, 0.5); }
+  }
+
+  /* Tooltip */
+  .office-tooltip {
+    background: #fff;
+    border: none;
+    border-radius: 10px;
+    box-shadow: var(--shadow-card);
+    padding: 0;
+    min-width: 220px;
+  }
+
+  .office-tooltip .leaflet-popup-content-wrapper {
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .office-tooltip .leaflet-popup-content {
+    margin: 0;
+    line-height: 1.5;
+  }
+
+  .office-tooltip .leaflet-popup-tip {
+    background: #fff;
+    box-shadow: none;
+  }
+
+  .popup-inner {
+    padding: 16px 18px;
+  }
+
+  .popup-header {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .popup-level {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+  }
+
+  .popup-level.a { background: var(--gold); color: var(--blue-deep); }
+  .popup-level.b { background: var(--blue-deep); color: #fff; }
+  .popup-level.c { background: var(--warm-gray); color: var(--text-mid); }
+  .popup-level.new { border: 1.5px dashed var(--gold); background: rgba(201,168,87,0.1); color: var(--gold-dark); }
+
+  .popup-city {
+    font-family: 'Noto Serif SC', serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--blue-deep);
+  }
+
+  .popup-country {
+    font-size: 12px;
+    color: var(--text-light);
+    margin-bottom: 6px;
+  }
+
+  .popup-desc {
+    font-size: 12px;
+    color: var(--text-mid);
+    line-height: 1.6;
+    padding-top: 8px;
+    border-top: 1px solid var(--warm-gray);
+  }
+
+  /* ── Leaflet overrides ── */
+  .leaflet-control-zoom a {
+    background: var(--warm-white) !important;
+    color: var(--blue-deep) !important;
+    border-color: var(--warm-gray) !important;
+    font-size: 16px !important;
+    width: 32px !important;
+    height: 32px !important;
+    line-height: 32px !important;
+  }
+
+  .leaflet-control-zoom a:hover {
+    background: #fff !important;
+  }
+
+  .leaflet-control-attribution {
+    font-size: 9px !important;
+    background: rgba(247,244,237,0.85) !important;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .header-inner { padding: 10px 16px; }
+    .header-title { font-size: 15px; letter-spacing: 1px; }
+    .header-subtitle { font-size: 9px; letter-spacing: 2px; }
+    .logo-mark { width: 36px; height: 36px; font-size: 14px; }
+    .header-toggle { display: flex; }
+
+    .stats-panel {
+      width: 280px;
+      top: 56px;
+      transform: translateX(-100%);
+    }
+
+    .stats-panel.open { transform: translateX(0); }
+
+    .map-container {
+      left: 0; top: 56px;
+    }
+
+    .header { height: auto; }
+
+    .footer-text { font-size: 9px; letter-spacing: 1px; }
+    .footer-text span { margin: 0 4px; }
+  }
+
+  @media (max-width: 480px) {
+    .header-title { font-size: 13px; }
+    .header-subtitle { display: none; }
+    .stats-hero { grid-template-columns: 1fr 1fr; gap: 6px; }
+    .stat-number { font-size: 24px; }
+  }
+
+  /* ── Animated lines ── */
+  .connection-line {
+    stroke-dasharray: 6, 4;
+    animation: dash-flow 30s linear infinite;
+  }
+
+  @keyframes dash-flow {
+    to { stroke-dashoffset: -300; }
+  }
+
+  /* ── Panel scroll ── */
+  .stats-panel::-webkit-scrollbar { width: 4px; }
+  .stats-panel::-webkit-scrollbar-track { background: transparent; }
+  .stats-panel::-webkit-scrollbar-thumb { background: var(--warm-gray-2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-inner">
+    <div class="header-left">
+      <div class="logo-mark">中企</div>
+      <div>
+        <div class="header-title">上海中小企业国际合作协会 · 全球办事处网络</div>
+        <div class="header-subtitle">SMEICA Global Office Network</div>
+      </div>
+    </div>
+    <button class="header-toggle" onclick="togglePanel()" aria-label="Toggle panel">☰</button>
+  </div>
+</header>
+
+<!-- Stats Panel -->
+<aside class="stats-panel" id="statsPanel">
+  <!-- Overview -->
+  <div class="stats-section">
+    <div class="stats-section-title">总览</div>
+    <div class="stats-hero">
+      <div class="stat-card">
+        <div class="stat-number gold">36</div>
+        <div class="stat-label">办事处总数</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">22</div>
+        <div class="stat-label">覆盖国家</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number">30</div>
+        <div class="stat-label">已规划</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-number" style="color: var(--gold-dark);">6</div>
+        <div class="stat-label">建议新增</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level breakdown -->
+  <div class="stats-section">
+    <div class="stats-section-title">级别分布</div>
+    <div class="level-row">
+      <div class="level-icon">
+        <svg viewBox="0 0 28 28"><polygon points="14,2 17.5,10.5 27,10.5 19.5,16.5 22,25.5 14,20 6,25.5 8.5,16.5 1,10.5 10.5,10.5" fill="#c9a857" stroke="#a68a3e" stroke-width="0.5"/></svg>
+      </div>
+      <div class="level-info">
+        <div class="level-name">A级 · 区域中心</div>
+        <div class="level-desc">战略决策与资源调配</div>
+      </div>
+      <div class="level-count">6</div>
+    </div>
+    <div class="level-row">
+      <div class="level-icon">
+        <svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="9" fill="#1a365d" stroke="#2a4a7f" stroke-width="1"/></svg>
+      </div>
+      <div class="level-info">
+        <div class="level-name">B级 · 联络处</div>
+        <div class="level-desc">日常业务对接与服务</div>
+      </div>
+      <div class="level-count">18</div>
+    </div>
+    <div class="level-row">
+      <div class="level-icon">
+        <svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="7" fill="#d4cfc4" stroke="#8e8a82" stroke-width="1"/></svg>
+      </div>
+      <div class="level-info">
+        <div class="level-name">C级 · 联络点</div>
+        <div class="level-desc">信息收集与初步对接</div>
+      </div>
+      <div class="level-count">12</div>
+    </div>
+  </div>
+
+  <!-- Region breakdown -->
+  <div class="stats-section">
+    <div class="stats-section-title">区域分布</div>
+    <div class="region-bar">
+      <div class="region-name">亚太</div>
+      <div class="region-bar-track">
+        <div class="region-bar-fill" style="width: 42%; background: linear-gradient(90deg, var(--blue-deep), var(--blue-mid));"></div>
+      </div>
+      <div class="region-count">15</div>
+    </div>
+    <div class="region-bar">
+      <div class="region-name">欧洲</div>
+      <div class="region-bar-track">
+        <div class="region-bar-fill" style="width: 22%; background: linear-gradient(90deg, var(--gold-dark), var(--gold));"></div>
+      </div>
+      <div class="region-count">8</div>
+    </div>
+    <div class="region-bar">
+      <div class="region-name">北美</div>
+      <div class="region-bar-track">
+        <div class="region-bar-fill" style="width: 11%; background: linear-gradient(90deg, #5a7fa8, #7a9fc8);"></div>
+      </div>
+      <div class="region-count">4</div>
+    </div>
+    <div class="region-bar">
+      <div class="region-name">中东</div>
+      <div class="region-bar-track">
+        <div class="region-bar-fill" style="width: 11%; background: linear-gradient(90deg, #a68a3e, #c9a857);"></div>
+      </div>
+      <div class="region-count">4</div>
+    </div>
+    <div class="region-bar">
+      <div class="region-name">非洲</div>
+      <div class="region-bar-track">
+        <div class="region-bar-fill" style="width: 8%; background: linear-gradient(90deg, #6a8a5a, #8aaa7a);"></div>
+      </div>
+      <div class="region-count">3</div>
+    </div>
+    <div class="region-bar">
+      <div class="region-name">南美</div>
+      <div class="region-bar-track">
+        <div class="region-bar-fill" style="width: 6%; background: linear-gradient(90deg, #8a6a5a, #aa8a7a);"></div>
+      </div>
+      <div class="region-count">2</div>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="stats-section">
+    <div class="stats-section-title">图例</div>
+    <div class="legend-item">
+      <div class="legend-dot">
+        <svg viewBox="0 0 14 14" width="14" height="14"><polygon points="7,1 8.8,5.3 13.5,5.3 9.8,8.3 11,13 7,10 3,13 4.2,8.3 0.5,5.3 5.2,5.3" fill="#c9a857"/></svg>
+      </div>
+      A级 · 区域中心
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot">
+        <svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="#1a365d"/></svg>
+      </div>
+      B级 · 联络处
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot">
+        <svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="4.5" fill="#d4cfc4" stroke="#8e8a82" stroke-width="0.5"/></svg>
+      </div>
+      C级 · 联络点
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot">
+        <div class="legend-new"></div>
+      </div>
+      建议新增
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot">
+        <svg viewBox="0 0 14 14" width="14" height="14"><circle cx="7" cy="7" r="5" fill="#c9a857" stroke="#1a365d" stroke-width="1.5"/></svg>
+      </div>
+      上海总部
+    </div>
+  </div>
+</aside>
+
+<!-- Map -->
+<div class="map-container" id="mapContainer">
+  <div id="map"></div>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-text">
+    协会成立 1992 年<span>|</span>覆盖 70+ 国家<span>|</span>会长：钱振华<span>|</span>总部：中国上海
+  </div>
+</footer>
+
+<script>
+// ── Data ──
+const HQ = { lat: 31.23, lng: 121.47, name: '上海总部' };
+
+const offices = [
+  // A-level (6)
+  { id: 1, country: '美国', city: '硅谷', lat: 37.39, lng: -122.08, level: 'A', region: '北美', desc: '北美西部区域中心，对接硅谷科技生态，推动中小企业技术合作与创新孵化', isNew: false },
+  { id: 2, country: '美国', city: '纽约', lat: 40.71, lng: -74.01, level: 'A', region: '北美', desc: '北美东部区域中心，金融与商务合作枢纽，连接华尔街资源', isNew: false },
+  { id: 3, country: '英国', city: '伦敦', lat: 51.51, lng: -0.13, level: 'A', region: '欧洲', desc: '欧洲区域中心，对接英国及欧洲市场，推动贸易与投资合作', isNew: false },
+  { id: 4, country: '新加坡', city: '新加坡', lat: 1.35, lng: 103.82, level: 'A', region: '亚太', desc: '东南亚区域中心，辐射东盟十国，跨境贸易与产业园区合作', isNew: false },
+  { id: 5, country: '日本', city: '东京', lat: 35.68, lng: 139.69, level: 'A', region: '亚太', desc: '东亚区域中心，中日中小企业技术交流与制造业合作', isNew: false },
+  { id: 6, country: '阿联酋', city: '迪拜', lat: 25.20, lng: 55.27, level: 'A', region: '中东', desc: '中东区域中心，一带一路重点节点，贸易与投资双向促进', isNew: false },
+
+  // B-level (18)
+  { id: 7, country: '马来西亚', city: '吉隆坡', lat: 3.14, lng: 101.69, level: 'B', region: '亚太', desc: '东南亚联络处，对接马来西亚产业合作与华人商圈', isNew: false },
+  { id: 8, country: '越南', city: '胡志明', lat: 10.82, lng: 106.63, level: 'B', region: '亚太', desc: '越南南部联络处，制造业转移与供应链合作', isNew: false },
+  { id: 9, country: '越南', city: '河内', lat: 21.03, lng: 105.85, level: 'B', region: '亚太', desc: '越南北部联络处，政府间合作与工业园区对接', isNew: false },
+  { id: 10, country: '泰国', city: '曼谷', lat: 13.76, lng: 100.50, level: 'B', region: '亚太', desc: '泰国联络处，旅游、农业及制造业合作', isNew: false },
+  { id: 11, country: '德国', city: '柏林', lat: 52.52, lng: 13.41, level: 'B', region: '欧洲', desc: '德国联络处，对接德国中小企业与工业4.0技术', isNew: false },
+  { id: 12, country: '加拿大', city: '多伦多', lat: 43.65, lng: -79.38, level: 'B', region: '北美', desc: '加拿大联络处，对接北美市场与华人商业网络', isNew: false },
+  { id: 13, country: '澳大利亚', city: '悉尼', lat: -33.87, lng: 151.21, level: 'B', region: '亚太', desc: '大洋洲联络处，矿业、农业及教育合作', isNew: false },
+  { id: 14, country: '中国', city: '香港', lat: 22.32, lng: 114.17, level: 'B', region: '亚太', desc: '粤港澳大湾区联络处，跨境金融与贸易服务', isNew: false },
+  { id: 15, country: '俄罗斯', city: '莫斯科', lat: 55.76, lng: 37.62, level: 'B', region: '欧洲', desc: '俄罗斯联络处，中俄经贸合作与能源项目对接', isNew: false },
+  { id: 16, country: '法国', city: '巴黎', lat: 48.86, lng: 2.35, level: 'B', region: '欧洲', desc: '法国联络处，时尚、奢侈品及文化产业合作', isNew: false },
+  { id: 17, country: '菲律宾', city: '马尼拉', lat: 14.60, lng: 120.98, level: 'B', region: '亚太', desc: '菲律宾联络处，BPO产业与基建合作', isNew: false },
+  { id: 18, country: '印尼', city: '雅加达', lat: -6.21, lng: 106.85, level: 'B', region: '亚太', desc: '印尼联络处，东盟最大经济体市场对接', isNew: false },
+  { id: 19, country: '巴西', city: '圣保罗', lat: -23.55, lng: -46.63, level: 'B', region: '南美', desc: '南美联络处，拉美最大市场，农业与基建合作', isNew: false },
+  { id: 20, country: '阿联酋', city: '阿布扎比', lat: 24.45, lng: 54.65, level: 'B', region: '中东', desc: '阿联酋首都联络处，政府合作与能源项目对接', isNew: false },
+  { id: 21, country: '韩国', city: '首尔', lat: 37.57, lng: 126.98, level: 'B', region: '亚太', desc: '韩国联络处，科技、文化产业合作', isNew: true },
+  { id: 22, country: '印度', city: '孟买', lat: 19.08, lng: 72.88, level: 'B', region: '亚太', desc: '印度联络处，IT服务、制造业合作', isNew: true },
+  { id: 23, country: '沙特', city: '利雅得', lat: 24.71, lng: 46.67, level: 'B', region: '中东', desc: '沙特联络处，Vision 2030项目合作', isNew: true },
+
+  // C-level (12)
+  { id: 24, country: '捷克', city: '布拉格', lat: 50.08, lng: 14.44, level: 'C', region: '欧洲', desc: '中东欧联络点，捷克制造业与文化交流', isNew: false },
+  { id: 25, country: '赞比亚', city: '卢萨卡', lat: -15.39, lng: 28.32, level: 'C', region: '非洲', desc: '南部非洲联络点，矿业与农业信息收集', isNew: false },
+  { id: 26, country: '坦桑尼亚', city: '达累斯萨拉姆', lat: -6.79, lng: 39.28, level: 'C', region: '非洲', desc: '东非联络点，港口贸易与基建合作', isNew: false },
+  { id: 27, country: '墨西哥', city: '墨西哥城', lat: 19.43, lng: -99.13, level: 'C', region: '北美', desc: '墨西哥联络点，USMCA贸易通道', isNew: false },
+  { id: 28, country: '摩洛哥', city: '卡萨布兰卡', lat: 33.57, lng: -7.59, level: 'C', region: '非洲', desc: '北非联络点，非洲大陆自贸区门户', isNew: false },
+  { id: 29, country: '伊朗', city: '德黑兰', lat: 35.69, lng: 51.39, level: 'C', region: '中东', desc: '伊朗联络点，能源与工业合作探索', isNew: false },
+  { id: 30, country: '古巴', city: '哈瓦那', lat: 23.11, lng: -82.37, level: 'C', region: '北美', desc: '加勒比联络点，医药与旅游合作', isNew: false },
+  { id: 31, country: '匈牙利', city: '布达佩斯', lat: 47.50, lng: 19.04, level: 'C', region: '欧洲', desc: '中欧联络点，汽车与电子产业合作', isNew: false },
+  { id: 32, country: '菲律宾', city: '宿务', lat: 10.31, lng: 123.89, level: 'C', region: '亚太', desc: '菲律宾南部联络点，旅游与制造业信息收集', isNew: false },
+  { id: 33, country: '柬埔寨', city: '金边', lat: 11.56, lng: 104.92, level: 'C', region: '亚太', desc: '柬埔寨联络点，纺织与农业合作', isNew: false },
+  { id: 34, country: '波兰', city: '华沙', lat: 52.23, lng: 21.01, level: 'C', region: '欧洲', desc: '波兰联络点，中东欧物流与制造业', isNew: true },
+  { id: 35, country: '尼日利亚', city: '拉各斯', lat: 6.52, lng: 3.38, level: 'C', region: '非洲', desc: '西非联络点，非洲第一大经济体市场探索', isNew: true },
+  { id: 36, country: '智利', city: '圣地亚哥', lat: -33.45, lng: -70.67, level: 'C', region: '南美', desc: '南美西部联络点，矿业与清洁能源合作', isNew: true },
+];
+
+// ── Map Init ──
+const map = L.map('map', {
+  center: [25, 50],
+  zoom: 2.5,
+  minZoom: 2,
+  maxZoom: 8,
+  zoomControl: true,
+  worldCopyJump: true,
+  maxBoundsViscosity: 0.8,
+  attributionControl: true
+});
+
+// Warm-toned tiles
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+  subdomains: 'abcd',
+  maxZoom: 19
+}).addTo(map);
+
+// ── SVG Overlay for connection lines ──
+const svgOverlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+svgOverlay.setAttribute('class', 'connection-svg');
+svgOverlay.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:400;';
+map.getPanes().overlayPane.appendChild(svgOverlay);
+
+function projectPoint(lat, lng) {
+  const pt = map.latLngToLayerPoint([lat, lng]);
+  return pt;
+}
+
+function drawConnections() {
+  const origin = map.latLngToLayerPoint([HQ.lat, HQ.lng]);
+  const mapSize = map.getSize();
+  const topLeft = map.containerPointToLayerPoint([0, 0]);
+
+  svgOverlay.setAttribute('viewBox', `${topLeft.x} ${topLeft.y} ${mapSize.x} ${mapSize.y}`);
+  svgOverlay.style.width = mapSize.x + 'px';
+  svgOverlay.style.height = mapSize.y + 'px';
+  svgOverlay.style.transform = `translate(${topLeft.x}px, ${topLeft.y}px)`;
+
+  // Clear old lines
+  svgOverlay.innerHTML = '';
+
+  // Defs for gradient
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+
+  offices.forEach((office, i) => {
+    const dest = map.latLngToLayerPoint([office.lat, office.lng]);
+
+    // Create gradient for each line
+    const gradId = `grad-${i}`;
+    const grad = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+    grad.setAttribute('id', gradId);
+    grad.setAttribute('x1', origin.x); grad.setAttribute('y1', origin.y);
+    grad.setAttribute('x2', dest.x); grad.setAttribute('y2', dest.y);
+    grad.setAttribute('gradientUnits', 'userSpaceOnUse');
+
+    const stop1 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+    stop1.setAttribute('offset', '0%');
+    stop1.setAttribute('stop-color', '#c9a857');
+    stop1.setAttribute('stop-opacity', '0.6');
+
+    const stop2 = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
+    stop2.setAttribute('offset', '100%');
+
+    if (office.level === 'A') {
+      stop2.setAttribute('stop-color', '#c9a857');
+      stop2.setAttribute('stop-opacity', '0.35');
+    } else if (office.level === 'B') {
+      stop2.setAttribute('stop-color', '#1a365d');
+      stop2.setAttribute('stop-opacity', '0.25');
+    } else {
+      stop2.setAttribute('stop-color', '#8e8a82');
+      stop2.setAttribute('stop-opacity', '0.15');
+    }
+
+    grad.appendChild(stop1);
+    grad.appendChild(stop2);
+    defs.appendChild(grad);
+
+    // Curved line
+    const midX = (origin.x + dest.x) / 2;
+    const midY = (origin.y + dest.y) / 2;
+    const dx = dest.x - origin.x;
+    const dy = dest.y - origin.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    const curvature = Math.min(dist * 0.15, 60);
+    const cpX = midX - (dy / dist) * curvature;
+    const cpY = midY + (dx / dist) * curvature;
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', `M${origin.x},${origin.y} Q${cpX},${cpY} ${dest.x},${dest.y}`);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', `url(#${gradId})`);
+
+    const strokeW = office.level === 'A' ? 2 : office.level === 'B' ? 1.2 : 0.8;
+    path.setAttribute('stroke-width', strokeW);
+    path.setAttribute('class', 'connection-line');
+
+    if (office.isNew) {
+      path.setAttribute('stroke-dasharray', '4, 6');
+      path.setAttribute('stroke-opacity', '0.4');
+    }
+
+    svgOverlay.appendChild(path);
+  });
+
+  svgOverlay.insertBefore(defs, svgOverlay.firstChild);
+}
+
+map.on('moveend zoomend', drawConnections);
+map.on('resize', drawConnections);
+
+// ── Create Markers ──
+
+// HQ marker
+const hqIcon = L.divIcon({
+  className: 'marker-hq',
+  html: '<div class="marker-hq-inner">总部</div>',
+  iconSize: [36, 36],
+  iconAnchor: [18, 18]
+});
+
+L.marker([HQ.lat, HQ.lng], { icon: hqIcon, zIndexOffset: 1000 })
+  .addTo(map)
+  .bindPopup(`
+    <div class="popup-inner">
+      <div class="popup-header">
+        <span class="popup-level a">总部 HQ</span>
+      </div>
+      <div class="popup-city">上海</div>
+      <div class="popup-country">中国 · 协会总部</div>
+      <div class="popup-desc">上海中小企业国际合作协会总部，成立于1992年，致力于推动中小企业国际化发展，搭建全球合作网络</div>
+    </div>
+  `, { className: 'office-tooltip', maxWidth: 280 });
+
+// Star SVG for A-level
+function starSVG(size, isNew) {
+  const border = isNew ? 'stroke-dasharray="2,1.5"' : '';
+  const extra = isNew ? 'stroke="#a68a3e" stroke-width="1.5"' : 'stroke="#a68a3e" stroke-width="0.5"';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <polygon points="${size/2},${size*0.06} ${size*0.62},${size*0.38} ${size*0.97},${size*0.38} ${size*0.69},${size*0.6} ${size*0.79},${size*0.94} ${size/2},${size*0.73} ${size*0.21},${size*0.94} ${size*0.31},${size*0.6} ${size*0.03},${size*0.38} ${size*0.38},${size*0.38}"
+      fill="#c9a857" ${extra} ${border}/>
+  </svg>`;
+}
+
+// Office markers
+offices.forEach(office => {
+  let iconHtml, iconSize, iconAnchor;
+
+  if (office.level === 'A') {
+    const sz = 28;
+    iconHtml = starSVG(sz, office.isNew);
+    iconSize = [sz, sz];
+    iconAnchor = [sz/2, sz/2];
+  } else if (office.level === 'B') {
+    const sz = 16;
+    const dashStyle = office.isNew ? 'border: 2px dashed #c9a857; background: rgba(26,54,93,0.85);' : 'border: 2px solid rgba(42,74,127,0.4); background: #1a365d;';
+    iconHtml = `<div style="width:${sz}px;height:${sz}px;border-radius:50%;${dashStyle}box-shadow:0 1px 6px rgba(26,54,93,0.3);"></div>`;
+    iconSize = [sz, sz];
+    iconAnchor = [sz/2, sz/2];
+  } else {
+    const sz = 10;
+    const dashStyle = office.isNew ? 'border: 1.5px dashed #c9a857; background: rgba(212,207,196,0.9);' : 'border: 1.5px solid #8e8a82; background: #d4cfc4;';
+    iconHtml = `<div style="width:${sz}px;height:${sz}px;border-radius:50%;${dashStyle}box-shadow:0 1px 3px rgba(0,0,0,0.15);"></div>`;
+    iconSize = [sz, sz];
+    iconAnchor = [sz/2, sz/2];
+  }
+
+  const zOffset = office.level === 'A' ? 500 : office.level === 'B' ? 300 : 100;
+  const markerClass = `marker-${office.level.toLowerCase()}`;
+
+  const icon = L.divIcon({
+    className: markerClass,
+    html: iconHtml,
+    iconSize: iconSize,
+    iconAnchor: iconAnchor
+  });
+
+  const levelLabel = office.level === 'A' ? '区域中心' : office.level === 'B' ? '联络处' : '联络点';
+  const levelClass = office.level.toLowerCase();
+  const newTag = office.isNew ? '<span class="popup-level new" style="margin-left:4px;">建议新增</span>' : '';
+
+  const popupContent = `
+    <div class="popup-inner">
+      <div class="popup-header">
+        <span class="popup-level ${levelClass}">${office.level}级 · ${levelLabel}</span>
+        ${newTag}
+      </div>
+      <div class="popup-city">${office.city}</div>
+      <div class="popup-country">${office.country}</div>
+      <div class="popup-desc">${office.desc}</div>
+    </div>
+  `;
+
+  L.marker([office.lat, office.lng], { icon, zIndexOffset: zOffset })
+    .addTo(map)
+    .bindPopup(popupContent, { className: 'office-tooltip', maxWidth: 280 });
+});
+
+// ── Draw initial connections ──
+setTimeout(drawConnections, 300);
+
+// ── Mobile panel toggle ──
+function togglePanel() {
+  const panel = document.getElementById('statsPanel');
+  panel.classList.toggle('open');
+}
+
+// Close panel on map click (mobile)
+document.getElementById('map').addEventListener('click', () => {
+  if (window.innerWidth <= 768) {
+    document.getElementById('statsPanel').classList.remove('open');
+  }
+});
+
+// ── Fit to data bounds with padding ──
+const allPoints = [[HQ.lat, HQ.lng], ...offices.map(o => [o.lat, o.lng])];
+const bounds = L.latLngBounds(allPoints);
+map.fitBounds(bounds, { padding: [40, 40], maxZoom: 3 });
+</script>
+</body>
+</html>
